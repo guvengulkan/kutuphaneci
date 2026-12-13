@@ -293,7 +293,10 @@ işe yarar yarıyar olur olan oldu nelerdir neler zaman ama fakat hakkında hakk
     const own = cands.slice(0, 15).filter(c => c.th >= 0.99 && c.pos === 0 && c.sent.split(/\s+/).length >= 5);
     if (own.length) {
       const dfn = own.filter(c => DEFN_END.test(normalize(c.sent)));
-      return (dfn.length ? dfn : own).reduce((a, b) => (b.code < a.code ? b : a));
+      // "Kara delik, ... bölgesidir." gibi konunun adıyla başlayan tanım, "Dev kara delik adayları ...dır"dan önce
+      const bas = normalize(subj).slice(0, Math.max(4, subj.length - 3));
+      const ilk = c => (normalize(c.sent).startsWith(bas) ? 0 : 1);
+      return (dfn.length ? dfn : own).reduce((a, b) => ((ilk(b) - ilk(a)) || (b.code < a.code ? -1 : 1)) < 0 ? b : a);
     }
     for (const c of cands.slice(0, 10)) {
       const n = normalize(c.sent);

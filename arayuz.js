@@ -14,7 +14,8 @@
 
   // ------------------------------------------------------------ maskot
   function durum(d, soz, alt = "") {
-    document.body.classList.remove("bekliyor", "dusunuyor", "buldu", "bulamadi");
+    document.body.classList.remove("bekliyor", "dusunuyor", "buldu", "bulamadi", "oneriyor");
+    if (d !== "oneriyor") { const o = $("#oneri"); if (o) o.hidden = true; }
     document.body.classList.add(d);
     if (soz !== undefined) { $("#konusma").firstChild.textContent = soz; $("#konusma-alt").textContent = alt; }
     if (d !== "buldu" && typeof yildizSifirla === "function") yildizSifirla();
@@ -55,53 +56,22 @@
     const m = getComputedStyle(d).color.match(/\d+/g).map(Number); d.remove();
     return `rgb(${m.slice(0, 3).map(v => Math.round(v + (255 - v) * 0.35)).join(",")})`;
   }
-  // sarmal kuyruk: gövdeden okuma pedine inen iki ışık ipliği ve ACGT basamakları
-  const ACGT = {A: "#3fd68a", C: "#6aa0ff", G: "#ffc94d", T: "#ff6b6b"};
-  function kuyrukCiz() {
-    const y0 = 312, y1 = 440, n = 60; let a = "", b = "", basamak = "";
-    const dizi = "GATTACACGTACGGATCCTAGCATGCAAGCTT";
-    for (let i = 0; i <= n; i++) {
-      const u = i / n, y = y0 + u * (y1 - y0), gen = 24 * (1 - 0.55 * u), f = u * Math.PI * 4.2;
-      const xa = 200 + gen * Math.sin(f), xb = 200 - gen * Math.sin(f);
-      a += (i ? "L" : "M") + xa.toFixed(1) + " " + y.toFixed(1);
-      b += (i ? "L" : "M") + xb.toFixed(1) + " " + y.toFixed(1);
-      if (i % 5 === 2) basamak += `<line x1="${xa.toFixed(1)}" y1="${y.toFixed(1)}" x2="${xb.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${ACGT[dizi[i % 32]]}" stroke-width="2" stroke-opacity="${(0.85 - 0.6 * u).toFixed(2)}" stroke-linecap="round"/>`;
+  // paltonun eteğindeki kitap sırtları: depodaki alanların renginde ve payında
+  function etekCiz() {
+    const say = new Map();
+    motor.kayitlar.forEach(e => say.set(e.alan, (say.get(e.alan) || 0) + 1));
+    const top = motor.kayitlar.length || 1; let sirt = [];
+    [...say].sort((a, b) => b[1] - a[1]).forEach(([ad, n]) => { for (let i = 0; i < Math.max(1, Math.round(n / top * 26)); i++) sirt.push(ad); });
+    let t = 5; const rnd = () => (t = (t * 9301 + 49297) % 233280) / 233280;
+    sirt = sirt.map(a => [rnd(), a]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const out = []; let x = 112;
+    for (const ad of sirt) {
+      const w = 6 + Math.floor(rnd() * 5), h = 26 + Math.floor(rnd() * 16), yat = rnd() < .08;
+      if (x + w > 290) break;
+      out.push(`<rect x="${x}" y="${428 - h}" width="${w}" height="${h}" fill="${renk(ad)}" stroke="#17213b" stroke-width="1.6" ${yat ? `transform="rotate(-10 ${x} 428)"` : ""}/>`);
+      x += w + (yat ? 5 : 0);
     }
-    $("#kuyruk").innerHTML = basamak + `<path d="${a}" fill="none" stroke="url(#iplik)" stroke-width="3" stroke-linecap="round"/><path d="${b}" fill="none" stroke="#a99cff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>`;
-  }
-  // başın çevresinde dönen 32 düğümlü kimlik halkası (öndekiler başın önünde, arkadakiler arkasında)
-  const YORUNGE = [];
-  function yorungeKur() {
-    const dizi = "ACGTTGCAACGTGCATCAGTTACGGATCCAGT";
-    const on = $("#yorunge-on"), arka = $("#yorunge-arka");
-    for (let i = 0; i < 32; i++) {
-      const c = document.createElementNS(SVGNS, "circle");
-      c.setAttribute("fill", ACGT[dizi[i]]);
-      YORUNGE.push({c, a: i / 32 * Math.PI * 2});
-    }
-    const halka = (g, ust) => { const e = document.createElementNS(SVGNS, "path");
-      e.setAttribute("d", ust ? "M104 103 A96 21 -8 0 1 296 77" : "M104 103 A96 21 -8 0 0 296 77");
-      e.setAttribute("fill", "none"); e.setAttribute("stroke", "#e8ebf4"); e.setAttribute("stroke-opacity", ust ? ".12" : ".22"); e.setAttribute("stroke-width", "1.2"); g.appendChild(e); };
-    halka(arka, true); halka(on, false);
-    let son = performance.now(), aci = 0;
-    const hiz = {bekliyor: 0.25, dusunuyor: 2.6, buldu: 0.55, bulamadi: 0.06};
-    function kare(t) {
-      const dt = Math.min(0.05, (t - son) / 1000); son = t;
-      const d = ["dusunuyor", "buldu", "bulamadi"].find(k => document.body.classList.contains(k)) || "bekliyor";
-      if (!azHareket()) aci += hiz[d] * dt;
-      const egim = -8 * Math.PI / 180, cx = 200, cy = 90;
-      for (const n of YORUNGE) {
-        const th = n.a + aci, x0 = 96 * Math.cos(th), y0 = 21 * Math.sin(th);
-        const x = cx + x0 * Math.cos(egim) - y0 * Math.sin(egim), y = cy + x0 * Math.sin(egim) + y0 * Math.cos(egim);
-        const onde = Math.sin(th) > 0, k = (Math.sin(th) + 1) / 2;
-        n.c.setAttribute("cx", x.toFixed(1)); n.c.setAttribute("cy", y.toFixed(1));
-        n.c.setAttribute("r", (1.6 + 1.8 * k).toFixed(2));
-        n.c.setAttribute("opacity", (d === "bulamadi" ? 0.25 : 0.35 + 0.65 * k).toFixed(2));
-        const g = onde ? on : arka; if (n.c.parentNode !== g) g.appendChild(n.c);
-      }
-      requestAnimationFrame(kare);
-    }
-    requestAnimationFrame(kare);
+    $("#etek-kitaplar").innerHTML = out.join("");
   }
 
   // ------------------------------------------------------------ yerel eklemeler (IndexedDB)
@@ -415,7 +385,50 @@
   });
 
   // ------------------------------------------------------------ başlat
-  ozet(); rafCiz(); kuyrukCiz(); yorungeKur(); ornekler(); gecmisCiz(); yerelleriYukle();
+  // ------------------------------------------------------------ boşta kalınca bilgi önerisi
+  // Kullanıcı bir süre hiçbir şey yapmazsa kütüphaneci raflardan bir bilgi uzatır.
+  const ILK_BEKLEME = 20000, SONRAKI = 35000;
+  let bosZaman = null, sonOneri = null, oneriSayisi = 0;
+  const EN_COK = 4;  // aynı boşlukta en fazla bu kadar öneri, sonra susar
+  const oneriAdaylari = () => motor.kayitlar.filter(e => !/\(\d+\)$/.test(e.baslik) && e.icerik && e.baslik.length < 40);
+  function bilgiSec() {
+    const l = oneriAdaylari();
+    for (let deneme = 0; deneme < 30 && l.length; deneme++) {
+      const e = l[Math.floor(Math.random() * l.length)];
+      if (sonOneri && e.kod === sonOneri.kod) continue;
+      const c = Kutuphaneci.sentences(e.icerik).find(x => !/^(Kaynak:|#)/.test(x) && x.length >= 40 && x.length <= 240);
+      if (c) return {e, cumle: c};
+    }
+    return null;
+  }
+  function oneriGoster() {
+    if (document.hidden || !$("#g-sor").classList.contains("acik") || document.body.classList.contains("dusunuyor")) return zamanla(SONRAKI);
+    if (oneriSayisi >= EN_COK) return;
+    if (document.activeElement === $("#soru") && $("#soru").value.trim()) return zamanla(SONRAKI);
+    const b = bilgiSec(); if (!b) return;
+    // bir önceki öneriden farklı bir raftan seç
+    if (sonOneri && b.e.alan === sonOneri.alan) { const b2 = bilgiSec(); if (b2 && b2.e.alan !== sonOneri.alan) Object.assign(b, b2); }
+    sonOneri = b.e; oneriSayisi++;
+    document.body.style.setProperty("--alan-renk", parlak(renk(b.e.alan)));
+    durum("oneriyor", "Biliyor muydun?", "Raflarda gezinirken buna rastladım.");
+    const o = $("#oneri");
+    o.innerHTML = `<div class="raf-adi">${esc(b.e.alan)} rafı, ${esc(b.e.baslik)}</div><p>${esc(b.cumle)}</p>
+      <div class="eylem"><button type="button" data-o="anlat">Daha fazlasını anlat</button><button type="button" data-o="baska">Başka bir bilgi</button></div>`;
+    o.hidden = false;
+    o.querySelector('[data-o="anlat"]').onclick = () => { $("#soru").value = `${b.e.baslik} nedir?`; sor(); };
+    o.querySelector('[data-o="baska"]').onclick = () => { oneriSayisi = 0; oneriGoster(); };
+    zamanla(SONRAKI);
+  }
+  function zamanla(ms) { clearTimeout(bosZaman); bosZaman = setTimeout(oneriGoster, ms); }
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach(t => document.addEventListener(t, ev => {
+    if (ev.target.closest && ev.target.closest("#oneri")) return;
+    oneriSayisi = 0;
+    if (document.body.classList.contains("oneriyor") && !(ev.target.closest && ev.target.closest(".sahne"))) durum("bekliyor", "Ne arıyorsun? Rafları senin için tararım.", "");
+    zamanla(ILK_BEKLEME);
+  }, {passive: true}));
+  zamanla(ILK_BEKLEME);
+
+  ozet(); rafCiz(); etekCiz(); ornekler(); gecmisCiz(); yerelleriYukle();
   const ilk = location.hash.slice(1);
   if (["raflar", "sarmal", "ekle"].includes(ilk)) git(ilk);
 })();
