@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kütüphaneci</title>
+<link rel="stylesheet" href="yazitipi.css">
+<style>
+:root{
+  --gece:#0f1730;         /* gözlemevi gecesi: zemin */
+  --yuzey:#16213f;        /* paneller */
+  --yuzey2:#1d2a4d;
+  --hat:#2b3a63;          /* ince çizgiler */
+  --metin:#e8ebf4;
+  --soluk:#9aa6c4;
+  --altin:#e7bb5e;        /* arşivcinin göz halkaları: odak, birincil eylem */
+  --deniz:#7ee0d2;        /* sarmal ışığı */
+  --lavanta:#a99cff;      /* sarmal ışığı, ikinci iplik */
+  --kagit:#f2f1ea;        /* ışık altındaki katalog fişi */
+  --murekkep:#17213b;     /* fiş üzerindeki metin */
+  --muhur:#ef6b5f;        /* yalnızca "bulunamadı" */
+  --serif:"Sora","IBM Plex Sans",system-ui,sans-serif;   /* başlık ve cevap */
+  --sans:"IBM Plex Sans","Noto Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--gece)}
+html,body{margin:0}
+body{min-height:100vh;font-family:var(--sans);font-size:16px;line-height:1.5;color:var(--metin);
+  background:
+    radial-gradient(ellipse 700px 520px at 22% 30%, #2a2f6b55 0%, transparent 70%),
+    radial-gradient(ellipse 600px 400px at 85% 0%, #12485233 0%, transparent 70%),
+    var(--gece);
+  background-attachment:fixed}
+:focus-visible{outline:2px solid var(--altin);outline-offset:3px;border-radius:6px}
+button,input,select,textarea{font:inherit;color:inherit}
+::selection{background:#e7bb5e55}
+
+/* ---------- üst şerit */
+.ust{display:flex;align-items:center;gap:28px;padding:16px clamp(16px,4vw,44px)}
+.marka{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.marka svg{width:40px;height:40px}
+.marka b{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:-.03em}
+.sekmeler{display:flex;gap:4px;padding:4px;border:1px solid var(--hat);border-radius:999px;background:#0b1226aa}
+.sekmeler button{border:0;background:none;padding:7px 16px;border-radius:999px;cursor:pointer;color:var(--soluk)}
+.sekmeler button:hover{color:var(--metin)}
+.sekmeler button[aria-current="page"]{background:var(--metin);color:var(--gece);font-weight:700}
+.ozet{margin-left:auto;color:var(--soluk);font-size:14px}
+
+main{padding:clamp(8px,2vw,24px) clamp(16px,4vw,44px) 70px;max-width:1280px;margin:0 auto}
+.gorunum{display:none}.gorunum.acik{display:block}
+
+/* ---------- sor: sahne + konsol */
+.masa{display:grid;grid-template-columns:minmax(280px,440px) 1fr;gap:clamp(20px,4vw,64px);align-items:start}
+.sahne{position:sticky;top:12px}
+.maskot{width:100%;height:auto;display:block;overflow:visible}
+.konusma{font-family:var(--serif);font-size:17px;font-weight:500;line-height:1.45;margin:-6px auto 0;max-width:360px;text-align:center;min-height:3.2em}
+.konusma small{display:block;font-family:var(--sans);font-size:14px;color:var(--soluk);margin-top:4px}
+.bulamadi .konusma{color:#ffd9d4}
+
+.talep{display:flex;flex-direction:column;gap:12px;padding-top:clamp(0px,4vw,48px)}
+.talep>label{font-family:var(--serif);font-size:clamp(28px,3.3vw,42px);line-height:1.12;font-weight:600;letter-spacing:-.03em}
+.soru-satir{display:flex;gap:8px;align-items:stretch;background:#0b1226;border:1px solid var(--hat);border-radius:18px;padding:7px 7px 7px 20px;
+  transition:border-color .2s, box-shadow .2s}
+.soru-satir:focus-within{border-color:var(--altin);box-shadow:0 0 0 4px #e7bb5e22, 0 0 40px -10px #e7bb5e55}
+.soru-satir input{flex:1;border:0;background:none;font-family:var(--sans);font-size:20px;padding:11px 0;min-width:0}
+.soru-satir input::placeholder{color:#6f7a99}
+.soru-satir input:focus{outline:none}
+.kisayol{align-self:center;color:#6f7a99;font-size:13px;border:1px solid var(--hat);border-radius:6px;padding:1px 7px}
+.soru-satir:focus-within .kisayol{display:none}
+.dugme{border:0;border-radius:12px;background:var(--altin);color:#1b1608;padding:0 24px;cursor:pointer;font-weight:700}
+.dugme:hover{background:#f2cb75}
+.secenek{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--soluk);font-size:14px}
+.secenek select{border:1px solid var(--hat);background:var(--yuzey);border-radius:8px;padding:5px 8px}
+.cipler{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cipler>span{color:var(--soluk);font-size:14px;margin-right:2px}
+.cipler button{border:1px solid var(--hat);background:#ffffff08;border-radius:999px;padding:6px 14px;cursor:pointer;font-family:var(--sans);font-size:15px}
+.cipler button:hover{border-color:var(--deniz);background:#7ee0d214}
+.gecmis button{font-family:var(--sans);font-size:14px;color:var(--soluk)}
+
+/* katalog fişi: cevap, ışığın altına çekilmiş kâğıt */
+.fis{position:relative;margin-top:30px;background:var(--kagit);color:var(--murekkep);border-radius:10px;padding:28px clamp(18px,3vw,36px) 42px;
+  box-shadow:0 30px 60px -30px #000c, 0 0 0 1px #ffffff14, 0 -10px 50px -20px #7ee0d233;
+  background-image:linear-gradient(var(--kagit),var(--kagit)),repeating-linear-gradient(transparent 0 31px,#dde3ea 31px 32px);
+  background-clip:padding-box,content-box;background-origin:padding-box,content-box;animation:cik .45s cubic-bezier(.2,.8,.2,1)}
+.fis::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,var(--deniz),var(--lavanta))}
+.fis::after{content:"";position:absolute;left:50%;bottom:13px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--gece);box-shadow:inset 0 1px 2px #0006}
+@keyframes cik{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fis .soru{font-size:14px;color:#5d6880;margin:0 0 8px}
+.fis .kisa{font-family:var(--serif);font-size:clamp(30px,3.8vw,46px);line-height:1.1;font-weight:600;letter-spacing:-.035em;margin:0 0 14px}
+.fis ol{list-style:none;margin:0;padding:0}
+.fis li{font-family:var(--sans);font-size:17.5px;line-height:1.6;padding:6px 0;border-top:1px solid #e2e6eb;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:baseline}
+.fis li:first-child{border-top:0}
+.yer{font-family:var(--sans);font-size:13px;font-weight:700;white-space:nowrap;border:1.5px solid currentColor;border-radius:5px;padding:1px 6px;cursor:pointer;background:none}
+.fis .alt{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:14px;color:#5d6880}
+.fis .alt button{border:0;background:none;color:#2b5f8a;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.muhur{position:absolute;right:26px;top:22px;transform:rotate(-8deg);color:#b3372d;border:3px solid currentColor;border-radius:8px;padding:4px 12px;font-weight:700;font-size:15px;opacity:.85}
+.fis.yok::before{background:var(--muhur)}
+.fis.yok .kisa{color:#5d6880;font-size:26px}
+
+.raf-baslik{font-family:var(--serif);font-size:20px;font-weight:600;margin:34px 0 12px}
+.raf{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.kitap{display:flex;gap:12px;align-items:center;text-align:left;background:var(--kagit);color:var(--murekkep);border:0;border-radius:10px;padding:10px 12px;cursor:pointer;
+  box-shadow:inset 5px 0 0 var(--r);transition:transform .15s, box-shadow .15s}
+.kitap:hover{transform:translateY(-2px);box-shadow:inset 5px 0 0 var(--r),0 12px 24px -14px #000c}
+.kitap svg{flex:0 0 52px;height:52px}
+.kitap b{display:block;font-family:var(--serif);font-weight:600;line-height:1.25}
+.kitap span{font-size:13px;color:#5d6880}
+
+/* ---------- raflar */
+.raflar{display:grid;grid-template-columns:240px 1fr;gap:28px}
+.alanlar{display:flex;flex-direction:column;gap:2px;position:sticky;top:20px;align-self:start;max-height:calc(100vh - 120px);overflow:auto}
+.alanlar button{display:flex;justify-content:space-between;gap:8px;border:0;background:none;text-align:left;padding:8px 12px;border-radius:10px;cursor:pointer;color:var(--soluk)}
+.alanlar button:hover{color:var(--metin)}
+.alanlar button i{font-style:normal;font-size:14px;opacity:.75}
+.alanlar button[aria-pressed="true"]{background:var(--yuzey2);color:var(--metin);box-shadow:inset 3px 0 0 var(--r)}
+.arama{display:flex;gap:8px;margin-bottom:14px}
+.arama input{flex:1;border:1px solid var(--hat);background:#0b1226;border-radius:12px;padding:10px 14px}
+.arama input:focus{outline:none;border-color:var(--altin)}
+
+/* ---------- sarmal */
+#sarmal{width:100%;height:calc(100vh - 240px);min-height:420px;background:radial-gradient(ellipse at 50% 40%,#1b2550,#0b1226);border:1px solid var(--hat);border-radius:18px;display:block;cursor:grab}
+.lejant{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.lejant button{display:flex;align-items:center;gap:6px;border:1px solid var(--hat);background:var(--yuzey);border-radius:999px;padding:4px 11px;cursor:pointer;font-size:14px;color:var(--soluk)}
+.lejant button i{width:10px;height:10px;border-radius:50%;background:var(--r);box-shadow:0 0 8px var(--r)}
+.lejant button[aria-pressed="true"]{border-color:var(--metin);color:var(--metin);font-weight:700}
+.ipucu{color:var(--soluk);font-size:14px;margin-top:8px}
+#ipucu-balon{position:fixed;pointer-events:none;background:var(--kagit);color:var(--murekkep);padding:5px 9px;border-radius:6px;font-size:13px;display:none;z-index:30}
+
+/* ---------- ekle */
+.ekle{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.panel{background:var(--yuzey);border:1px solid var(--hat);border-radius:16px;padding:22px}
+.panel h2{font-family:var(--serif);font-size:23px;margin:0 0 6px}
+.panel p{margin:0 0 12px;color:var(--soluk);font-size:15px}
+.panel input,.panel textarea{width:100%;border:1px solid var(--hat);background:#0b1226;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.panel input:focus,.panel textarea:focus{outline:none;border-color:var(--altin)}
+.panel textarea{min-height:170px;resize:vertical;font-family:var(--sans)}
+.panel .dugme{padding:10px 22px}
+.birak{display:block;cursor:pointer;margin-bottom:12px;border:1.5px dashed var(--soluk);border-radius:14px;padding:30px;text-align:center;color:var(--soluk)}
+.birak.uzerinde{border-color:var(--deniz);background:#7ee0d212;color:var(--deniz)}
+.kayit-listesi{font-size:14px;color:var(--soluk);margin-top:10px}
+
+/* ---------- kayıt çekmecesi */
+#cekmece{position:fixed;inset:0 0 0 auto;width:min(560px,100vw);background:var(--kagit);color:var(--murekkep);box-shadow:-30px 0 60px -20px #000c;
+  transform:translateX(104%);transition:transform .25s ease;z-index:20;overflow:auto;padding:24px 26px}
+#cekmece.acik{transform:none}
+#cekmece h2{font-family:var(--serif);font-size:26px;line-height:1.2;margin:10px 0 4px}
+#cekmece .metin{font-family:var(--sans);font-size:17px;line-height:1.65;white-space:pre-wrap;margin-top:16px}
+#cekmece .ust-satir{display:flex;justify-content:space-between;align-items:center;color:#5d6880;font-size:14px}
+#cekmece .kapat{border:1px solid #c9cfd8;background:none;border-radius:8px;padding:4px 10px;cursor:pointer}
+#cekmece .raf-baslik{color:var(--murekkep)}
+#cekmece .kitap{background:#fff}
+.dizi{font-size:12px;letter-spacing:.12em;word-break:break-all;margin-top:6px}
+.dizi .A{color:#2e8a55}.dizi .C{color:#2f63bf}.dizi .G{color:#b7861a}.dizi .T{color:#bf3d3d}
+
+/* ---------- arşivci: durumlar */
+.maskot .yuzen{animation:suzul 5s ease-in-out infinite}
+@keyframes suzul{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.maskot .bas{transform-box:view-box;transform-origin:200px 190px;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.maskot .goz-halka,.maskot .goz-tarama,.maskot .goz-mutlu,.maskot .goz-nokta{opacity:0;transition:opacity .15s}
+.maskot .goz-halka{transform-box:fill-box;transform-origin:center}
+.maskot .fener{transition:fill .3s}
+.maskot .kuyruk path{stroke-dasharray:5 7;animation:akis 2.4s linear infinite}
+.maskot .cekirdek{transition:opacity .3s}
+.maskot .holo{transition:fill .35s, stroke .35s, opacity .35s}
+.maskot #raf-kitaplar circle{transition:opacity .4s, r .4s}
+@keyframes akis{to{stroke-dashoffset:-24}}
+@keyframes kirp{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes tara{0%{transform:translateX(-7px)}50%{transform:translateX(7px)}100%{transform:translateX(-7px)}}
+@keyframes nabiz{0%,100%{opacity:.35}50%{opacity:1}}
+
+.bekliyor .maskot .goz-halka{opacity:1;animation:kirp 5.5s infinite}
+.dusunuyor .maskot .goz-tarama{opacity:1}
+.dusunuyor .maskot .goz-tarama rect{animation:tara .7s ease-in-out infinite}
+.dusunuyor .maskot .fener{animation:nabiz .5s ease-in-out infinite}
+.dusunuyor .maskot .kuyruk path{animation-duration:.6s}
+.dusunuyor .maskot .bas{transform:rotate(3deg)}
+.buldu .maskot .goz-mutlu{opacity:1}
+.buldu .maskot .holo{fill:var(--alan-renk,#7ee0d2);fill-opacity:.35;stroke:var(--alan-renk,#7ee0d2)}
+.buldu .maskot .cekirdek{opacity:1}
+.bulamadi .maskot .goz-nokta{opacity:1}
+.bulamadi .maskot .bas{transform:rotate(-7deg)}
+.bulamadi .maskot .kuyruk{opacity:.35}
+.bulamadi .maskot .holo{opacity:.25}
+.bulamadi .maskot .fener{fill:var(--muhur)}
+.maskot .cekirdek{opacity:.45}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media (max-width:860px){
+  .ust{flex-wrap:wrap;gap:12px}.ozet{display:none}
+  .sekmeler{order:3;width:100%;overflow:auto}
+  .masa{grid-template-columns:1fr}
+  .sahne{position:static;display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+  .konusma{text-align:left;margin:0;font-size:17px}
+  .talep{padding-top:0}
+  .kisayol{display:none}
+  .raflar,.ekle{grid-template-columns:1fr}
+  .alanlar{position:static;flex-direction:row;flex-wrap:wrap;max-height:none}
+  .fis li{grid-template-columns:1fr;gap:4px}.fis li .yer{justify-self:start}
+}
+</style>
+</head>
+<body class="bekliyor">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="porselen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf9f3"/><stop offset=".55" stop-color="#e3e3ea"/><stop offset="1" stop-color="#aeb4c8"/>
+    </linearGradient>
+    <linearGradient id="vizor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2547"/><stop offset="1" stop-color="#070b19"/>
+    </linearGradient>
+    <linearGradient id="iplik" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ee0d2"/><stop offset="1" stop-color="#a99cff" stop-opacity=".1"/>
+    </linearGradient>
+    <radialGradient id="sahneIsik" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#6f6bd8" stop-opacity=".38"/><stop offset=".6" stop-color="#3b3f8f" stop-opacity=".12"/><stop offset="1" stop-color="#0f1730" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="koni" cx=".5" cy="1" r="1">
+      <stop offset="0" stop-color="#7ee0d2" stop-opacity=".28"/><stop offset="1" stop-color="#7ee0d2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="parilti" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <!-- arşivcinin başı: porselen kafa, topuz-fener, gece camı vizör, altın halka gözler -->
+    <g id="bas">
+      <circle cx="200" cy="66" r="15" fill="url(#porselen)"/>
+      <circle class="fener" cx="200" cy="56" r="4.5" fill="#e7bb5e" filter="url(#parilti)"/>
+      <path d="M200 70 C250 70 258 112 256 140 C254 176 230 194 200 194 C170 194 146 176 144 140 C142 112 150 70 200 70Z" fill="url(#porselen)"/>
+      <path d="M156 92 C170 76 186 73 200 73" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <path d="M148 120 C176 108 224 108 252 120 L249 152 C224 164 176 164 151 152Z" fill="url(#vizor)"/>
+      <path d="M156 124 C182 115 218 115 244 124" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"/>
+      <path d="M190 176 h20" stroke="#9aa3ba" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<header class="ust">
+  <a class="marka" href="#" data-git="sor" aria-label="Kütüphaneci, ana sayfa">
+    <svg viewBox="138 44 124 154" aria-hidden="true"><use href="#bas"/><g fill="none" stroke="#e7bb5e" stroke-width="5"><circle cx="178" cy="136" r="10"/><circle cx="222" cy="136" r="10"/></g></svg>
+    <b>Kütüphaneci</b>
+  </a>
+  <nav class="sekmeler" aria-label="Bölümler">
+    <button data-git="sor" aria-current="page">Sor</button>
+    <button data-git="raflar">Raflar</button>
+    <button data-git="sarmal">Sarmal</button>
+    <button data-git="ekle">Bilgi ekle</button>
+  </nav>
+  <div class="ozet" id="ozet"></div>
+</header>
+
+<main>
+  <!-- ================================================================ SOR -->
+  <section class="gorunum acik" id="g-sor">
+    <div class="masa">
+      <div class="sahne">
+        <svg class="maskot" viewBox="0 0 400 470" role="img" aria-label="Kütüphaneci, sarmal kuyruklu arşivci">
+          <circle cx="200" cy="210" r="200" fill="url(#sahneIsik)"/>
+          <!-- arka planda yıldız gibi kayıtlar: her alan kendi renginde -->
+          <g id="raf-kitaplar"></g>
+          <g class="yuzen">
+            <!-- okuma pedi ve ışık konisi -->
+            <path d="M150 448 L176 300 H224 L250 448Z" fill="url(#koni)"/>
+            <ellipse cx="200" cy="450" rx="74" ry="12" fill="none" stroke="#7ee0d2" stroke-opacity=".55" stroke-width="2"/>
+            <ellipse cx="200" cy="450" rx="46" ry="7" fill="#7ee0d2" fill-opacity=".12"/>
+            <!-- sarmal kuyruk: iki ışık ipliği ve ACGT basamakları (arayuz.js çizer) -->
+            <g class="kuyruk" id="kuyruk"></g>
+            <!-- yörüngenin arkası -->
+            <g id="yorunge-arka"></g>
+            <!-- gövde -->
+            <path d="M144 226 C164 210 236 210 256 226 C262 252 250 286 232 306 C214 322 186 322 168 306 C150 286 138 252 144 226Z" fill="url(#porselen)"/>
+            <path d="M168 306 C186 322 214 322 232 306" fill="none" stroke="#7ee0d2" stroke-width="2" opacity=".7"/>
+            <path d="M172 206 h56 l-6 22 h-44z" fill="#17213b"/>
+            <path d="M176 210 h48" stroke="#e7bb5e" stroke-width="1.6" opacity=".7"/>
+            <rect x="191" y="192" width="18" height="16" rx="3" fill="#17213b"/>
+            <!-- göğüs çekirdeği: ACGT broşu -->
+            <g transform="translate(200 258)">
+              <circle class="cekirdek" r="17" fill="#7ee0d2" opacity=".25" filter="url(#parilti)"/>
+              <circle r="11" fill="#17213b"/>
+              <g fill="none" stroke-width="3.4" filter="url(#parilti)">
+                <path d="M0 -8 A8 8 0 0 1 8 0" stroke="#3fd68a"/><path d="M8 0 A8 8 0 0 1 0 8" stroke="#6aa0ff"/>
+                <path d="M0 8 A8 8 0 0 1 -8 0" stroke="#ffc94d"/><path d="M-8 0 A8 8 0 0 1 0 -8" stroke="#ff6b6b"/>
+              </g>
+            </g>
+            <!-- kollar: sol kol aşağıda, sağ kol fişi tutuyor -->
+            <path d="M150 234 C130 254 124 280 134 300" fill="none" stroke="#d6d8e2" stroke-width="13" stroke-linecap="round"/>
+            <circle cx="135" cy="302" r="8" fill="url(#porselen)"/>
+            <path d="M250 234 C272 240 286 226 290 206" fill="none" stroke="#d6d8e2" stroke-width="13" stroke-linecap="round"/>
+            <!-- holografik katalog fişi -->
+            <g transform="rotate(-10 312 186)">
+              <rect class="holo" x="276" y="160" width="76" height="50" rx="5" fill="#7ee0d2" fill-opacity=".12" stroke="#7ee0d2" stroke-width="1.8"/>
+              <g stroke="#e8ebf4" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round">
+                <line x1="285" y1="174" x2="330" y2="174"/><line x1="285" y1="184" x2="342" y2="184"/><line x1="285" y1="194" x2="320" y2="194"/>
+              </g>
+              <circle cx="314" cy="204" r="2.2" fill="#e8ebf4" fill-opacity=".6"/>
+            </g>
+            <circle cx="291" cy="204" r="8" fill="url(#porselen)"/>
+            <!-- baş -->
+            <g class="bas"><use href="#bas"/>
+      <g class="goz-halka" fill="none" stroke="#e7bb5e" stroke-width="3.4" filter="url(#parilti)">
+        <circle cx="178" cy="136" r="10.5"/><circle cx="222" cy="136" r="10.5"/>
+        <circle cx="178" cy="136" r="2.6" fill="#e7bb5e" stroke="none"/><circle cx="222" cy="136" r="2.6" fill="#e7bb5e" stroke="none"/>
+      </g>
+      <g class="goz-tarama" fill="#7ee0d2" filter="url(#parilti)"><rect x="168" y="134" width="20" height="4" rx="2"/><rect x="212" y="134" width="20" height="4" rx="2"/></g>
+      <g class="goz-mutlu" fill="none" stroke="#e7bb5e" stroke-width="3.6" stroke-linecap="round" filter="url(#parilti)">
+        <path d="M167 140 q11 -13 22 0"/><path d="M211 140 q11 -13 22 0"/>
+      </g>
+      <g class="goz-nokta" filter="url(#parilti)">
+        <circle cx="178" cy="138" r="3.6" fill="#e7bb5e"/><circle cx="222" cy="138" r="3.6" fill="#e7bb5e"/>
+        <path d="M168 126 l18 -4 M214 122 l18 4" stroke="#ef6b5f" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+            </g>
+            <!-- yörüngenin önü -->
+            <g id="yorunge-on"></g>
+          </g>
+        </svg>
+        <p class="konusma" id="konusma" aria-live="polite">Ne arıyorsun? Rafları senin için tararım.<small id="konusma-alt"></small></p>
+      </div>
+
+      <div>
+        <form class="talep" id="talep">
+          <label for="soru">Ne öğrenmek istiyorsun?</label>
+          <div class="soru-satir">
+            <input id="soru" autocomplete="off" placeholder="Örn. İstanbul ne zaman fethedildi?">
+            <span class="kisayol" aria-hidden="true">/</span>
+            <button class="dugme" type="submit">Sor</button>
+          </div>
+          <div class="secenek">
+            <label>Raf <select id="soru-alan"><option value="">Tüm raflar</option></select></label>
+            <span id="sure"></span>
+          </div>
+          <div class="cipler" id="ornekler" aria-label="Örnek sorular"></div>
+          <div class="cipler gecmis" id="gecmis" aria-label="Son sorular"></div>
+        </form>
+        <div id="cevap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ RAFLAR -->
+  <section class="gorunum" id="g-raflar">
+    <div class="raflar">
+      <nav class="alanlar" id="alanlar" aria-label="Alanlar"></nav>
+      <div>
+        <form class="arama" id="raf-arama"><input id="raf-q" placeholder="Raflarda ara"><button class="dugme">Ara</button></form>
+        <div class="raf" id="raf-liste"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ SARMAL -->
+  <section class="gorunum" id="g-sarmal">
+    <canvas id="sarmal"></canvas>
+    <div class="lejant" id="lejant"></div>
+    <p class="ipucu" id="sarmal-ipucu">Tüm kayıtlar dağınık bir sarmal halinde. Bir alana ya da noktaya tıkla, o alana yakınlaşır.</p>
+  </section>
+
+  <!-- ================================================================ EKLE -->
+  <section class="gorunum" id="g-ekle">
+    <div class="ekle">
+      <form class="panel" id="ekle-form">
+        <h2>Metin ekle</h2>
+        <p>Eklediğin bilgi bu tarayıcıda saklanır ve hemen sorulabilir.</p>
+        <input id="ek-baslik" placeholder="Başlık">
+        <input id="ek-alan" placeholder="Raf (örn. Tarih)" list="alan-listesi">
+        <datalist id="alan-listesi"></datalist>
+        <textarea id="ek-metin" placeholder="Bilgi metni" required></textarea>
+        <button class="dugme">Rafa koy</button>
+        <div class="kayit-listesi" id="ek-durum" aria-live="polite"></div>
+      </form>
+      <div class="panel">
+        <h2>Dosya bırak</h2>
+        <p>TXT, MD, HTML, CSV ya da JSON. Her dosya bir kayıt olur; uzun dosyalar bölünür.</p>
+        <label class="birak" id="birak">Dosyaları buraya bırak ya da seç<input type="file" id="dosyalar" multiple accept=".txt,.md,.html,.htm,.csv,.json" hidden></label>
+        <div class="kayit-listesi" id="yerel-liste"></div>
+        <p style="margin-top:14px">Bu tarayıcıdaki eklemeleri yedekle ya da başka bir yere taşı:</p>
+        <button class="dugme" type="button" id="disa" style="padding:9px 18px">Eklemeleri indir</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside id="cekmece" aria-label="Kayıt"></aside>
+<div id="ipucu-balon"></div>
+
+<script src="veri.js"></script>
+<script src="motor.js"></script>
+<script src="arayuz.js"></script>
+</body>
+</html>
